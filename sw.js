@@ -1,6 +1,6 @@
 // Offline cache. Code (html/js/css) is network-first so updates always show up; the heavy asset pack
 // (voice + music) is cache-first so repeat visits load instantly and work offline.
-const CACHE = 'slavdrive-v6';
+const CACHE = 'slavdrive-v7';
 const PRECACHE = ['assets/voice.json', 'assets/voice.pack']; // bump CACHE above whenever the voice pack changes
 
 self.addEventListener('install', (e) => {

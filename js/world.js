@@ -384,7 +384,7 @@ export class World {
     // scenery
     const sc = { pos: [], col: [] };
     this._scenery(k, s0, sc, colliders, r);
-    this._arches(k, s0, sc);
+    this._arches(k, s0, sc, colliders);
     if (sc.pos.length) {
       const pm = new THREE.Mesh(geometryFrom(sc), this.matProp);
       pm.frustumCulled = false;
@@ -441,11 +441,12 @@ export class World {
     }
   }
 
-  _arches(k, s0, sc) {
+  _arches(k, s0, sc, col) {
     const mk = (s, pf) => {
       if (s < s0 || s >= s0 + CHUNK_LEN) return;
       const c = this.centerAt(s);
       addPrefab(sc, pf, c.x, c.y - 0.05, c.z, c.psi);
+      for (const sx of [-1, 1]) col.circles.push({ x: c.x + Math.cos(c.psi) * sx * 5.2, z: c.z - Math.sin(c.psi) * sx * 5.2, r: 0.35, type: 'pole' });
     };
     for (const s of this.cps) mk(s, PF.archCp());
     if (isFinite(this.finishS)) mk(this.finishS, PF.arch());
@@ -459,7 +460,12 @@ export class World {
       const y = this._height(s, d, x, z, 'grass', null);
       const yaw = extra.yaw !== undefined ? extra.yaw : r() * Math.PI * 2;
       addPrefab(sc, pf(), x, y - 0.05, z, yaw, scale, extra.sy ?? scale, scale, extra.tint ?? (0.85 + r() * 0.3));
-      return { x, z, y, c };
+      return { x, z, y, c, yaw };
+    };
+    // Solid footprint for a placed prefab. The prefab's local x maps to the box's `hw` and local z to `hl` (same yaw).
+    const solid = (p, hw_, hl_, type, ox = 0, oz = 0) => {
+      const s = Math.sin(p.yaw), c = Math.cos(p.yaw);
+      col.boxes.push({ x: p.x + ox * c + oz * s, z: p.z - ox * s + oz * c, hw: hw_, hl: hl_, yaw: p.yaw, type });
     };
     const circ = (p, rad, type) => col.circles.push({ x: p.x, z: p.z, r: rad, type });
     const alongYaw = (c) => c.psi - Math.PI / 2;
@@ -518,7 +524,8 @@ export class World {
       for (let s = s0; s < s0 + CHUNK_LEN; s += 16) for (const side of [-1, 1]) {
         if (r() < 0.3) {
           const c = this.centerAt(s);
-          put(huts[Math.floor(r() * 4)], s, side, 8 + r() * 6, 1, { yaw: faceRoad(c, side) + (r() - 0.5) * 0.3, tint: 1 });
+          const hp = put(huts[Math.floor(r() * 4)], s, side, 8 + r() * 6, 1, { yaw: faceRoad(c, side) + (r() - 0.5) * 0.3, tint: 1 });
+          solid(hp, 3.05, 2.25, 'house');
         }
         if (r() < 0.45) {
           const c = this.centerAt(s);
@@ -538,18 +545,19 @@ export class World {
           const p = put(PF.rail, s, side, 1.6, 1, { yaw: alongYaw(c), tint: 1 });
           col.boxes.push({ x: p.x, z: p.z, hw: 0.12, hl: 2.2, yaw: c.psi, type: 'rail' });
         }
-        if (r() < 0.015) { const c = this.centerAt(s); put(PF.billboard, s, r() < 0.5 ? -1 : 1, 11 + r() * 8, 1, { yaw: faceRoad(c, -1) }); }
+        if (r() < 0.015) { const c = this.centerAt(s); const bp = put(PF.billboard, s, r() < 0.5 ? -1 : 1, 11 + r() * 8, 1, { yaw: faceRoad(c, -1) }); for (const ox of [-2, 2]) solid(bp, 0.18, 0.18, 'pole', ox, 0); }
       }
     } else if (th === 'city') {
       for (let m = Math.ceil((s0 - 22) / 44); m * 44 < s0 + CHUNK_LEN - 22; m++) {
         const sc2 = m * 44 + 22; if (sc2 < 60) continue;
         for (const side of [-1, 1]) if (hash3(m, side, this.seed) < 0.85) {
           const c = this.centerAt(sc2);
-          put(PF.panel, sc2, side, 20 + hash3(m, side, 3) * 8, 1, { yaw: c.psi - Math.PI / 2, tint: 0.8 + hash3(m, side, 5) * 0.3 });
+          const pp = put(PF.panel, sc2, side, 20 + hash3(m, side, 3) * 8, 1, { yaw: c.psi - Math.PI / 2, tint: 0.8 + hash3(m, side, 5) * 0.3 });
+          solid(pp, 18, 5.5, 'house');
         }
       }
       for (let s = s0; s < s0 + CHUNK_LEN; s += 8) {
-        if (r() < 0.04) { const c = this.centerAt(s); put(PF.busStop, s, r() < 0.5 ? -1 : 1, 3.2, 1, { yaw: faceRoad(c, 1), tint: 1 }); }
+        if (r() < 0.04) { const c = this.centerAt(s); const bs = put(PF.busStop, s, r() < 0.5 ? -1 : 1, 3.2, 1, { yaw: faceRoad(c, 1), tint: 1 }); solid(bs, 1.55, 0.75, 'house', 0, -0.2); }
         if (r() < 0.05) { const p = put(PF.barrel, s, r() < 0.5 ? -1 : 1, 2 + r() * 2, 1); circ(p, 0.3, 'barrel'); }
       }
     } else if (th === 'field' || th === 'winter') {

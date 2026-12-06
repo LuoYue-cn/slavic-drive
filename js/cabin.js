@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { GeoBuilder } from './geo.js';
+import { buildShell, SH } from './shell.js';
+import { buildHud3d } from './hud3d.js';
+import { buildDeck3d } from './deck.js';
 
 // First-person cockpit of a tired Soviet saloon, built in the car's BODY frame so it can be pitched/rolled with the
 // car and looked around in. Axes: +x = car's left, +y up, +z forward. The driver's eye is at EYE (left seat).
@@ -19,39 +22,48 @@ export function buildCabin() {
   const dark = [0.12, 0.12, 0.11], vinyl = [0.3, 0.25, 0.19], beige = [0.5, 0.45, 0.35], cloth = [0.42, 0.33, 0.22], metal = [0.58, 0.58, 0.55];
   const D = EYE.x; // driver's x: the wheel and cluster sit in front of the eye
 
-  // ---------- shell: dash, pillars, roof, doors, seats, floor ----------
+  // ---------- shell: floor, doors, pillars, roof, rear (js/shell.js) + dash ----------
+  const PAL = {
+    paint: [0.42, 0.4, 0.34], paintDark: [0.2, 0.19, 0.16], trim: [0.26, 0.22, 0.17], rubber: [0.06, 0.06, 0.06], chrome: metal,
+    glassTint: [0.45, 0.55, 0.6], cloth, headliner: beige, floor: [0.1, 0.09, 0.08],
+  };
+  const shell = buildShell(PAL);
+  root.add(mk(shell.body));
+  const glassMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const glassMesh = new THREE.Mesh(shell.glass.build(), glassMat); glassMesh.renderOrder = 4; glassMesh.frustumCulled = false; root.add(glassMesh);
+
   const s = new GeoBuilder();
   s.box(0, 0.30, 0.78, 1.55, 0.17, 0.5, vinyl, { top: [1, 0.85] });                 // dash top
   s.box(0, 0.12, 0.60, 1.5, 0.3, 0.12, [0.14, 0.12, 0.1]);                          // dash face
   s.box(D, 0.40, 0.66, 0.5, 0.2, 0.02, [0.07, 0.07, 0.07]);                         // cluster backing panel
   s.box(D, 0.51, 0.62, 0.5, 0.03, 0.1, [0.1, 0.1, 0.1]);                            // cluster hood
-  s.box(-0.35, 0.08, 0.56, 0.62, 0.22, 0.05, [0.22, 0.19, 0.14]);                   // glove box
-  s.box(0.0, 0.12, 0.54, 0.26, 0.28, 0.08, [0.2, 0.2, 0.2]);                        // centre stack
-  s.box(0.0, 0.18, 0.5, 0.2, 0.06, 0.02, [0.55, 0.5, 0.35]);                        // radio dial
-  s.box(-0.93, 0.62, 0.8, 0.045, 0.66, 0.05, vinyl, { rx: -0.34 });                 // A pillars
-  s.box(0.93, 0.62, 0.8, 0.045, 0.66, 0.05, vinyl, { rx: -0.34 });
-  s.box(0, 0.96, 0.55, 1.9, 0.05, 0.1, vinyl);                                      // header
-  s.box(0, 1.0, -0.15, 1.7, 0.04, 1.6, beige);                                      // roof lining
-  s.box(D - 0.03, 0.93, 0.45, 0.4, 0.015, 0.2, [0.3, 0.27, 0.2]);                   // sun visor
+  s.box(-0.5, 0.08, 0.56, 0.5, 0.22, 0.05, [0.22, 0.19, 0.14]);                     // glove box
   s.box(0, 0.85, 0.55, 0.2, 0.065, 0.02, [0.08, 0.08, 0.08]);                       // rear-view mirror
   s.box(0, 0.85, 0.54, 0.18, 0.045, 0.01, [0.45, 0.5, 0.52]);
   s.box(0, 0.89, 0.55, 0.02, 0.06, 0.02, dark);
-  for (const sx of [1, -1]) {                                                       // door cards, sills, handles
-    s.box(sx * 0.95, 0.34, -0.1, 0.08, 0.46, 1.2, [0.2, 0.17, 0.13]);
-    s.box(sx * 0.93, 0.56, -0.1, 0.06, 0.05, 1.1, vinyl);
-  }
-  s.box(0.88, 0.16, -0.05, 0.12, 0.05, 0.4, metal);
-  s.box(0.93, 0.77, -0.65, 0.06, 0.55, 0.08, vinyl);                                // B pillar
-  s.box(-0.35, 0.07, -1.0, 0.7, 0.5, 0.15, cloth);                                  // rear seat backs
-  s.box(0.35, 0.07, -1.0, 0.7, 0.5, 0.15, cloth);
-  s.box(0, -0.16, 0.2, 0.28, 0.2, 0.9, [0.14, 0.12, 0.1]);                          // transmission tunnel
-  s.box(0, -0.26, 0, 1.8, 0.05, 2.6, [0.1, 0.09, 0.08]);                            // floor
-  s.box(D, -0.18, 0.45, 0.5, 0.08, 0.25, [0.1, 0.1, 0.09]);                         // pedal bracket
-  // seat: driver's seat back right behind the eye so a 120 deg head turn has something to look at
+  s.box(D - 0.03, 0.93, 0.45, 0.4, 0.015, 0.2, [0.3, 0.27, 0.2]);                   // sun visor
+  // centre console: a proper block from the dash face down to the tunnel, holds the CD deck and the shifter gate
+  s.box(0, 0.13, 0.42, 0.34, 0.36, 0.5, [0.2, 0.19, 0.17], { top: [0.96, 1] });      // console body: top y 0.31, front face at z 0.17
+  s.box(0, -0.12, 0.3, 0.28, 0.28, 0.9, [0.14, 0.12, 0.1]);                          // transmission tunnel (below)
+  s.box(D, -0.18, 0.45, 0.5, 0.08, 0.25, [0.1, 0.1, 0.09]);                          // pedal bracket
+  // driver's seat
   s.box(D, 0.18, -0.5, 0.5, 0.4, 0.1, cloth);
   s.box(D, 0.44, -0.5, 0.26, 0.16, 0.08, cloth);                                    // headrest
   s.box(D, -0.1, -0.2, 0.5, 0.1, 0.55, cloth);                                       // seat cushion
+  s.box(-D, 0.18, -0.5, 0.5, 0.4, 0.1, cloth);                                       // passenger seat
+  s.box(-D, 0.44, -0.5, 0.26, 0.16, 0.08, cloth);
+  s.box(-D, -0.1, -0.2, 0.5, 0.1, 0.55, cloth);
   root.add(mk(s));
+
+  // ---------- CD deck in the dash ----------
+  const deck = buildDeck3d(mk);
+  // The deck is a head unit perched on top of the dash (an aftermarket radio in an old car), tilted up towards the
+  // driver's eyes so it is in plain view without looking down at the console.
+  deck.group.position.set(-0.12, 0.44, 0.7);
+  deck.group.rotation.set(0.85, Math.PI, 0);                 // face the driver, tilted up
+  deck.group.scale.setScalar(1.0);
+  deck.tap.userData.part = 'deck';
+  root.add(deck.group);
 
   // ---------- steering wheel: rim (drag), hub (horn) ----------
   const wheel = new THREE.Group();
@@ -90,7 +102,7 @@ export function buildCabin() {
   wheel.rotation.set(0, Math.PI, 0);
 
   // ---------- gear lever in a P-R-N-D gate on the tunnel, with a lit indicator strip ----------
-  const leverBase = new THREE.Vector3(0.02, 0.15, 0.42);
+  const leverBase = new THREE.Vector3(0.0, 0.33, 0.3);
   const lever = new THREE.Group(); lever.position.copy(leverBase);
   const stem = new GeoBuilder();
   stem.box(0, 0.09, 0, 0.026, 0.18, 0.026, metal);
@@ -100,15 +112,15 @@ export function buildCabin() {
   const leverGrab = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
   leverGrab.position.y = 0.2; leverGrab.userData.part = 'lever'; lever.add(leverGrab);
   const gate = new GeoBuilder();
-  gate.box(0, 0.0, 0, 0.13, 0.015, 0.34, [0.07, 0.07, 0.07]);                       // gate plate
-  gate.box(0, 0.004, 0, 0.035, 0.015, 0.3, [0.02, 0.02, 0.02]);                      // slot
-  const gateMesh = mk(gate); gateMesh.position.set(leverBase.x, leverBase.y - 0.065, leverBase.z); root.add(gateMesh, lever);
+  gate.box(0, 0.0, 0, 0.12, 0.012, 0.36, [0.07, 0.07, 0.07]);                       // gate plate
+  gate.box(0, 0.006, 0, 0.03, 0.012, 0.32, [0.02, 0.02, 0.02]);                      // slot
+  const gateMesh = mk(gate); gateMesh.position.set(leverBase.x, leverBase.y, leverBase.z); root.add(gateMesh, lever);
   // gate positions along z: P (rear) ... D (front)
   const GATE_Z = { P: -0.12, R: -0.04, N: 0.04, D: 0.12 }; // offsets from the lever base
   const prnd = document.createElement('canvas'); prnd.width = 128; prnd.height = 48;
   const prndTex = new THREE.CanvasTexture(prnd); prndTex.magFilter = THREE.NearestFilter; prndTex.colorSpace = THREE.NoColorSpace;
   const prndMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075), new THREE.MeshBasicMaterial({ map: prndTex, transparent: true }));
-  prndMesh.position.set(leverBase.x, leverBase.y + 0.11, leverBase.z + 0.2); prndMesh.rotation.y = Math.PI; prndMesh.rotation.x = -0.35;
+  prndMesh.position.set(leverBase.x, leverBase.y + 0.015, leverBase.z + 0.2); prndMesh.rotation.y = Math.PI; prndMesh.rotation.x = -Math.PI / 2 + 0.25;
   root.add(prndMesh);
   const drawPrnd = (sel) => {
     const g = prnd.getContext('2d'); g.fillStyle = '#0c0b09'; g.fillRect(0, 0, 128, 48);
@@ -122,7 +134,7 @@ export function buildCabin() {
   const hbG = new GeoBuilder();
   hbG.box(0, 0.08, 0, 0.028, 0.16, 0.028, metal);
   hbG.box(0, 0.17, 0, 0.045, 0.035, 0.1, dark);
-  const hbrake = mk(hbG, 'hbrake'); hbrake.position.set(-0.13, 0.27, 0.4);
+  const hbrake = mk(hbG, 'hbrake'); hbrake.position.set(-0.19, 0.2, 0.18);
   // the tap target is separate from the visible lever and does not swing with it, so it stays put wherever the lever is
   const hbGrab = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 6), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
   hbGrab.position.copy(hbrake.position); hbGrab.position.y += 0.09; hbGrab.userData.part = 'hbrake'; root.add(hbGrab);
@@ -137,6 +149,20 @@ export function buildCabin() {
   const bladeM = mk(keyBlade, 'key'); bladeM.position.z = 0.024; keyPivot.add(bladeM);
   const keyGrab = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); keyGrab.userData.part = 'key'; keyPivot.add(keyGrab);
   root.add(keyPivot);
+
+  // ---------- head-up display on the windshield ----------
+  // The windshield pane runs from (y 0.5, z 0.86) at the cowl up to (y 0.97, z 0.43) at the header. The HUD plane sits
+  // 4 mm inside the glass, tilted to match its rake, centred in front of the driver.
+  const hud = buildHud3d();
+  {
+    const y0 = SH.beltY - 0.02, z0 = SH.zDash, y1 = SH.wsTopY, z1 = SH.zWsTop + 0.05;
+    const t = 0.36;                                                  // how far up the glass (0 = cowl, 1 = header)
+    hud.mesh.position.set(D - 0.02, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t - 0.004);
+    const rake = Math.atan2(y1 - y0, z0 - z1);                       // angle of the glass from horizontal
+    hud.mesh.rotation.set(-(Math.PI / 2 - rake), Math.PI, 0);         // face the driver (look back along -z), lie along the glass
+    hud.mesh.scale.setScalar(1.0);
+  }
+  root.add(hud.mesh);
 
   // ---------- gauges: big speedometer (all the speed info the player gets) + tacho + lamps ----------
   const mkDial = (x, y, size, draw) => {
@@ -207,7 +233,7 @@ export function buildCabin() {
   root.traverse((o) => { if (o.userData.part) pickables.push(o); });
 
   const api = {
-    root, wheelPivot, wheel, spin, lever, leverBase, GATE_Z, hbrake, keyPivot, gasP, brakeP, handR, handL, pickables, WHEEL_POS,
+    root, wheelPivot, wheel, spin, lever, leverBase, GATE_Z, hbrake, keyPivot, gasP, brakeP, handR, handL, pickables, WHEEL_POS, hud, deck,
     pedals: { group: pedalGroup, pickables: pedalPickables, gas: gasP, brake: brakeP },
     setBrightness(k) { mat.color.setRGB(k, k, k); },
     // st: { steer (rad of road wheel), speedKmh, rpm, sel, leverZ, hbrake (0..1), key (0..1), gas, brake, health, engOn, hand: {x,y,z}|null }

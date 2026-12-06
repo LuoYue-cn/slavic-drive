@@ -7,6 +7,7 @@ import { Car } from './car.js';
 import { buildCabin, EYE } from './cabin.js';
 import { Audio, TRACKS } from './audio.js';
 import { Input, LOOK_PITCH0, WMAX } from './input.js';
+import { DeckUI } from './deck.js';
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = 'slavdrive.settings.v1', BEST_KEY = 'slavdrive.best.v1';
@@ -45,6 +46,9 @@ renderer.camera.rotation.set(0, Math.PI, 0);   // the camera looks down its own 
 cabin.pedals.group.visible = true;
 renderer.camera.add(cabin.pedals.group);        // pedals are glued to the screen
 const input = new Input($('game'), cabin, cabin.pedals, renderer.camera);
+// The CD deck pop-up. The game keeps running behind it (you can drive and listen), but the cockpit ignores the pointer.
+const deckUI = new DeckUI(audio, () => { input.uiOpen = false; });
+input.onDeck = () => { if (!G.running || G.paused) return; input.releaseAll(); input.uiOpen = true; input.unlock(); deckUI.open(); };
 renderer.scene.add(rig);
 renderer.head.position.set(0, 0.4, 1.6); rig.add(renderer.head); rig.add(renderer.head.target);
 renderer.head.target.position.set(0, -0.2, 24);
@@ -208,6 +212,7 @@ document.addEventListener('click', (e) => {
 
 // ---------------- game lifecycle ----------------
 function endGame() {
+  if (deckUI.isOpen) deckUI.close();
   G.running = false; G.paused = false;
   if (G.world) { G.world.dispose(); G.world = null; }
   audio.engineOff && audio.engineOff();
@@ -244,7 +249,8 @@ function startGame(level, mode, seed) {
   setTimeout(() => audio.say('start', true), 300);
 }
 
-function pause() { if (!G.running || G.paused || G.finished) return; G.paused = true; audio.suspend(); show('scr-pause'); document.body.classList.add('ingame'); }
+function pause() {
+  if (deckUI.isOpen) deckUI.close(); if (!G.running || G.paused || G.finished) return; G.paused = true; audio.suspend(); show('scr-pause'); document.body.classList.add('ingame'); }
 function resume() { if (!G.running) return; G.paused = false; audio.resume(); hideAll(); document.body.classList.add('ingame'); last = performance.now(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('blur', () => { if (G.running && !isTouch) pause(); });
@@ -530,6 +536,9 @@ function draw(dt) {
   // cabin: wheel angle, gauges, lever, handbrake, key and pedals all show what the driver is doing
   cabin.update({ wheelAngle: input.wheelAngle, speedKmh: kmh, rpm: car.rpm, sel: car.sel, leverZ: input.leverZ, hbrake: input.hbVis, key: input.keyVis, gas: input.gas, brake: input.brake, engOn: car.engOn, health: car.health });
   placePedals();
+  cabin.deck.setLcd({ ...audio.deck, open: deckUI.isOpen }, performance.now());
+  deckUI.refresh();
+  cabin.hud.update({ speedKmh: kmh, rpm: car.rpm, sel: car.sel, engOn: car.engOn, trip: Math.max(0, G.dist), level: G.mode === 'level' ? G.level : null, progress: G.mode === 'level' ? clamp((car.s - 30) / (G.level.length - 30), 0, 1) : 0, timeLeft: G.timeLeft, world: G.world, car }, performance.now());
 
   // audio
   const roughAmt = clamp(1 - car.health / 100, 0, 1);
@@ -587,6 +596,7 @@ window.__game.screenOf = () => {
   // the invisible grab surfaces are the objects a ray hits, so project those
   const byPart = {}; for (const o of cabin.pickables) if (o.isMesh && o.geometry && /Circle|Sphere/.test(o.geometry.type)) byPart[o.userData.part] = byPart[o.userData.part] || o;
   for (const k of ['wheel', 'hub', 'lever', 'hbrake', 'key']) out[k] = proj(byPart[k] || cabin.pickables.find((o) => o.userData.part === k));
+  out.deck = proj(cabin.deck.tap);
   for (const k of ['gas', 'brake']) out[k] = proj(cabin.pedals[k].userData.grab);
   return out;
 };

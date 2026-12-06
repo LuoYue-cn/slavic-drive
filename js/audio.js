@@ -326,6 +326,18 @@ export class Audio {
       this._horn = null;
     }
   }
+  // CD deck mechanics: the loader motor whirring, then the disc reading (a soft chirp)
+  cdLoad(insert) {
+    if (!this.ready) return;
+    const c = this.ctx, now = c.currentTime;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(insert ? 90 : 180, now); o.frequency.linearRampToValueAtTime(insert ? 180 : 70, now + 0.7);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.1, now + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+    o.connect(f); f.connect(g); g.connect(this.sfxBus); o.start(now); o.stop(now + 0.8);
+    this._burst({ vol: 0.12, dur: 0.1, f: 1500, type: 'bandpass', q: 2, delay: 0.7 });
+  }
+  cdClick() { if (!this.ready) return; this._tone(1900, 1100, 0.025, 0.1, 'square'); this._burst({ vol: 0.08, dur: 0.02, f: 3000, type: 'highpass' }); }
   // selector moved into a gate: a dull mechanical clunk
   clunk() { if (!this.ready) return; this._tone(120, 55, 0.09, 0.3, 'triangle'); this._burst({ vol: 0.16, dur: 0.05, f: 900, type: 'bandpass', q: 1.5 }); }
   // selector refused (P or R while rolling): the parking pawl / reverse gear grinding over the teeth
@@ -409,7 +421,9 @@ export class Audio {
       this.musicEl = new window.Audio();
       this.musicEl.crossOrigin = 'anonymous';
       this.musicEl.preload = 'auto';
-      this.musicEl.addEventListener('ended', () => this.nextTrack());
+      this.musicEl.addEventListener('ended', () => { if (this.repeat === 'one') this.startMusic(this.musicIdx); else this.deckNext(1); });
+      this.musicEl.addEventListener('play', () => this.onDeck && this.onDeck());
+      this.musicEl.addEventListener('pause', () => this.onDeck && this.onDeck());
       const src = this.ctx.createMediaElementSource(this.musicEl);
       const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70;
       // beat-up car-radio colour: narrow top end, bit of midrange honk
@@ -423,6 +437,33 @@ export class Audio {
     if (p && p.catch) p.catch(() => {});
     this.onTrack && this.onTrack(TRACKS[this.musicIdx]);
   }
+  // ---- CD deck ----
+  // State: disc (inserted or not), playing, shuffle, repeat ('all' | 'one'), and the track index. The audio element is the
+  // actual player; these are thin wrappers so the deck UI and the 3D unit never touch the element directly.
+  get deck() {
+    const el = this.musicEl;
+    return { disc: this.disc !== false, playing: !!el && !el.paused && !el.ended && this.disc !== false, idx: this.musicIdx, shuffle: !!this.shuffle, repeat: this.repeat || 'all',
+      t: el ? el.currentTime || 0 : 0, dur: el && isFinite(el.duration) ? el.duration : 0, vol: this.vol.music };
+  }
+  deckPlay(idx) { if (this.disc === false) return; this.muted.music = false; this.startMusic(idx); }
+  deckToggle() {
+    if (this.disc === false) return;
+    if (!this.musicEl || !this.musicEl.src) { this.muted.music = false; this.startMusic(); return; }
+    if (this.musicEl.paused) { this.muted.music = false; this.musicEl.play().catch(() => {}); } else this.musicEl.pause();
+  }
+  deckNext(dir = 1) {
+    if (this.disc === false) return;
+    let i = this.musicIdx + dir;
+    if (this.shuffle && dir > 0) { do { i = Math.floor(Math.random() * TRACKS.length); } while (TRACKS.length > 1 && i === this.musicIdx); }
+    this.muted.music = false; this.startMusic(i);
+  }
+  deckSeek(dt) { const el = this.musicEl; if (el && isFinite(el.duration)) el.currentTime = Math.max(0, Math.min(el.duration - 0.5, el.currentTime + dt)); }
+  deckSeekTo(f) { const el = this.musicEl; if (el && isFinite(el.duration)) el.currentTime = Math.max(0, Math.min(el.duration - 0.5, f * el.duration)); }
+  setShuffle(v) { this.shuffle = v; }
+  setRepeat(v) { this.repeat = v; }
+  // eject / insert: ejecting stops the music (the deck shows "NO DISC"); inserting starts the first track
+  deckEject() { if (this.disc === false) { this.disc = true; this.startMusic(this.musicIdx); } else { this.disc = false; this.musicEl && this.musicEl.pause(); } this.onDeck && this.onDeck(); }
+  setMusicVol(v) { this.vol.music = Math.max(0, Math.min(1, v)); }
   nextTrack() { this.startMusic(this.musicIdx + 1); }
   pauseMusic() { this.musicEl && this.musicEl.pause(); }
   resumeMusic() { if (this.musicEl && this.musicEl.src) this.musicEl.play().catch(() => {}); else this.startMusic(); }

@@ -19,7 +19,7 @@ export const WMAX = 2.4;           // steering wheel lock, radians each way (abo
 // Head pitch is positive when looking DOWN (rotation about the head's x axis, with the camera facing +z).
 export const LOOK_PITCH0 = 0.36;   // default view: a little downwards, so the wheel and dials are in frame
 
-const PART_LABEL = { wheel: '方向盘 · 拖动转动', hub: '喇叭 · 按住', lever: '档把 · 拖动换挡 P R N D', hbrake: '手刹 · 点击 / 拖动', key: '点火钥匙 · 点击' };
+const PART_LABEL = { wheel: '方向盘 · 拖动转动', hub: '喇叭 · 按住', lever: '档把 · 拖动换挡 P R N D', hbrake: '手刹 · 点击 / 拖动', key: '点火钥匙 · 点击', deck: 'CD 播放器 · 点击打开选曲' };
 const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
 export class Input {
@@ -36,7 +36,7 @@ export class Input {
     this.cursor = { x: innerWidth / 2, y: innerHeight / 2 };
     this.hover = null;
     this.cursorEl = document.getElementById('vcur');
-    this.onLockLost = null;
+    this.onLockLost = null; this.onDeck = null;
     this.lastWheelT = 0; this.lastLookT = 0;
     this.reset();
 
@@ -73,6 +73,7 @@ export class Input {
     this._releaseAll();
     this.keys.clear(); this.once.clear();
   }
+  releaseAll() { this._releaseAll(); this.keys.clear(); }
   _releaseAll() { this.grabs.clear(); this.horn = false; this.cursorOn = false; if (this.cursorEl) this.cursorEl.style.display = 'none'; }
   _isGameKey(e) { return ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code); }
 
@@ -126,6 +127,7 @@ export class Input {
     else if (g.part === 'hub') this.horn = true;
     else if (g.part === 'lever') { const [A, B] = this._leverEnds(); g.A = A; g.B = B; g.slot = GATE.indexOf(this.car ? this.car.sel : 'P'); g.blocked = false; g.t0 = g.slot / 3; }
     else if (g.part === 'key') { this.startEdge = true; g.key = true; }
+    else if (g.part === 'deck') { /* opens on release, if it was a tap */ }
     this.grabs.set(id, g);
   }
   // Dragging the lever: the gate is projected to the screen; the finger's travel ALONG that direction moves the lever.
@@ -166,6 +168,7 @@ export class Input {
       if (g.moved < 10) this.hbOn = !this.hbOn;                  // a tap toggles
       else this.hbOn = (g.y - g.sy) < 0;                         // pulled up = on, pushed down = off
     } else if (g.part === 'key') g.key = false;
+    else if (g.part === 'deck' && g.moved < 12 && this.onDeck) this.onDeck();
     this.grabs.delete(id);
   }
 
@@ -180,7 +183,7 @@ export class Input {
 
   // ---------- pointer events ----------
   _down(e) {
-    if (!this.active) return;
+    if (!this.active || this.uiOpen) return;
     e.preventDefault();
     if (e.pointerType === 'mouse') {
       if (!this.mod) { this.lock(); return; }
@@ -201,7 +204,7 @@ export class Input {
     } else { this.cursor.x = e.clientX; this.cursor.y = e.clientY; }
   }
   _move(e) {
-    if (!this.active) return;
+    if (!this.active || this.uiOpen) return;
     if (e.pointerType === 'mouse') {
       if (this.mod) {
         this.cursorOn = true;
@@ -222,7 +225,7 @@ export class Input {
     if (g) this._end(id, g);
   }
   _wheel(e) {
-    if (!this.active || !this.mod) return;
+    if (!this.active || !this.mod || this.uiOpen) return;
     e.preventDefault();
     const now = performance.now();
     if (now - this.lastWheelT < 140) return;

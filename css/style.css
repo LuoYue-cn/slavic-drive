@@ -96,3 +96,47 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 5px; margin: 0 1px; b
 @media (max-width: 720px) { .help { grid-template-columns: 1fr; } .panel { padding: 16px 14px; } .row { flex-wrap: wrap; } .row select, .row input[type=range] { width: 100%; } .row.chk { flex-wrap: nowrap; } h2 { margin-bottom: 10px; } }
 @media (max-width: 400px) { h1 { font-size: 28px; } .card p { min-height: 0; } #r-stats b { font-size: 17px; } }
 @media (max-height: 520px) { .panel { padding: 12px 18px; } h1 { font-size: 28px; } h2 { font-size: 17px; margin-bottom: 8px; } .btn { padding: 8px 12px; margin: 5px 0; min-height: 40px; } .btn.big { padding: 10px; font-size: 16px; } #level-grid { gap: 8px; margin: 8px 0 10px; } .card { padding: 9px 10px 8px; } .card p { min-height: 0; margin-bottom: 4px; } .card .num { font-size: 30px; } .row { margin: 6px 0; } .tiny { margin-top: 8px; } .bar { margin: 10px 0 6px; } #r-stats { margin: 8px 0 10px; } #r-stats .stars { font-size: 26px; } }
+
+/* ---------- CD deck pop-up ---------- */
+#deck-ui { position: fixed; inset: 0; z-index: 12; display: none; align-items: center; justify-content: center; padding: max(10px, var(--sat)) max(10px, var(--sar)) max(10px, var(--sab)) max(10px, var(--sal)); background: rgba(5,4,2,.55); }
+#deck-ui.open { display: flex; }
+#deck-ui, #deck-ui * { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.d-unit { width: min(640px, 100%); max-height: 100%; overflow: auto; background: linear-gradient(#262626, #131313); border: 2px solid #4b4b46; border-radius: 10px; box-shadow: 0 0 0 4px #0a0a0a, 0 18px 60px #000, inset 0 1px 0 #666; padding: 12px 14px 14px; color: #d8cfb4; font-family: "Courier New", monospace; }
+.d-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.d-brand { font: 900 15px/1 "Arial Narrow", Arial, sans-serif; letter-spacing: .2em; color: #c9a24a; }
+.d-model { font-size: 11px; color: #8d856f; flex: 1; }
+.d-x { background: #2b2b27; color: #d8cfb4; border: 1px solid #55554e; border-radius: 4px; width: 34px; height: 30px; font-size: 14px; cursor: pointer; }
+.d-lcd { background: #1b1204; border: 2px solid #050301; border-radius: 4px; padding: 8px 12px 10px; color: #ffb54a; text-shadow: 0 0 6px rgba(255,170,60,.55); box-shadow: inset 0 0 20px rgba(0,0,0,.8); }
+.d-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; opacity: .85; gap: 8px; }
+.d-time { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 2px; }
+.d-state { font-size: 20px; width: 26px; } .d-clock { font-size: clamp(30px, 8vw, 46px); line-height: 1; font-weight: 700; } .d-total { font-style: normal; font-size: 14px; opacity: .65; }
+.d-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; margin: 2px 0 6px; }
+.d-tt { display: inline-block; padding-left: 100%; animation: marq 14s linear infinite; } @keyframes marq { to { transform: translateX(-100%); } }
+.d-bar { position: relative; height: 18px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.d-bar::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; background: rgba(255,181,74,.3); }
+.d-fill { position: absolute; left: 0; height: 4px; background: #ffb54a; box-shadow: 0 0 6px #ffb54a; }
+.d-knob { position: absolute; width: 12px; height: 14px; margin-left: -6px; background: #ffb54a; border-radius: 2px; }
+.d-body { display: flex; gap: 12px; margin-top: 12px; align-items: stretch; }
+.d-list { flex: 1.2; list-style: none; margin: 0; padding: 0; background: #0d0d0c; border: 1px solid #2c2c28; border-radius: 4px; max-height: 40vh; overflow: auto; touch-action: pan-y; }
+.d-list li { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 9px 10px; min-height: 44px; align-items: center; cursor: pointer; border-bottom: 1px solid #1d1d1a; font-size: 13px; }
+.d-list li .n { color: #7a7258; } .d-list li .l { color: #6a6454; font-size: 10px; } .d-list li:active { background: #2a2210; }
+.d-list li.cur { background: #2a1d06; color: #ffb54a; } .d-list li.playing .n::after { content: "▶"; }
+.d-side { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 190px; }
+.d-vol { display: flex; align-items: center; gap: 12px; }
+.d-knobv { width: 66px; height: 66px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #4a4a45, #1a1a18 70%); border: 2px solid #55554e; box-shadow: 0 4px 10px #000; position: relative; cursor: ns-resize; touch-action: none; flex: none; }
+.d-knobv i { position: absolute; inset: 0; } .d-knobv i::after { content: ""; position: absolute; left: 50%; top: 5px; width: 4px; height: 16px; margin-left: -2px; background: #f0e6c4; border-radius: 2px; }
+.d-vol span { font-size: 12px; color: #8d856f; } .d-vol b { color: #ffb54a; font-size: 20px; }
+.d-keys, .d-keys2 { display: grid; gap: 6px; }
+.d-keys { grid-template-columns: repeat(5, 1fr); } .d-keys2 { grid-template-columns: 1fr 1fr; }
+.d-keys button, .d-keys2 button { background: linear-gradient(#3a3a36, #22221f); color: #d8cfb4; border: 1px solid #55554e; border-radius: 5px; min-height: 44px; font: 700 15px "Courier New", monospace; cursor: pointer; box-shadow: 0 2px 0 #0a0a0a; }
+.d-keys button:active, .d-keys2 button:active { transform: translateY(2px); box-shadow: none; }
+.d-keys button.big { background: linear-gradient(#5a4614, #3a2c0a); color: #ffb54a; }
+.d-keys2 button.on { background: linear-gradient(#5a4614, #3a2c0a); color: #ffb54a; border-color: #c9a24a; }
+.d-keys2 .eject { grid-column: 1 / -1; background: linear-gradient(#5a1d12, #35100a); color: #f0b09a; }
+.d-slot { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 10px; color: #6a6454; letter-spacing: .3em; }
+.d-discslot { flex: 1; height: 9px; background: #000; border-radius: 4px; box-shadow: inset 0 2px 4px #000, 0 1px 0 #55554e; overflow: hidden; }
+.d-discslot i { display: block; height: 100%; background: linear-gradient(90deg, transparent, #9fa0a0 40%, #cfd0d0 50%, #9fa0a0 60%, transparent); transform: translateX(-100%); transition: transform .5s; }
+#deck-ui:not(.nodisc) .d-discslot i { transform: none; opacity: .7; }
+#deck-ui.nodisc .d-list { opacity: .35; pointer-events: none; }
+@media (max-width: 640px), (max-height: 520px) { .d-body { flex-direction: column; } .d-list { max-height: 24vh; } .d-side { min-width: 0; } .d-unit { padding: 8px 10px 10px; } .d-clock { font-size: 30px; } .d-keys button, .d-keys2 button { min-height: 40px; } }
+@media (max-height: 420px) and (orientation: landscape) { .d-body { flex-direction: row; } .d-list { max-height: 34vh; } .d-vol { display: none; } .d-lcd { padding: 4px 10px 6px; } .d-time { margin: 0; } .d-slot { display: none; } }
