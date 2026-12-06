@@ -10,7 +10,7 @@ import { buildDeck3d } from './deck.js';
 // Everything the player can touch is a mesh tagged with userData.part so a ray can find it:
 //   wheel (rim, drag to steer) · hub (press = horn) · lever (drag in the gate: P R N D) · hbrake (pull)
 //   key (ignition) · gas / brake (pedals, hold) · (decorative: everything else)
-export const EYE = new THREE.Vector3(0.33, 0.6, 0.0);
+export const EYE = new THREE.Vector3(0.33, 0.67, 0.0);
 export const GATE = ['P', 'R', 'N', 'D'];
 
 export function buildCabin() {

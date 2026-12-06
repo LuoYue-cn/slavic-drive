@@ -17,7 +17,7 @@ import { GATE } from './cabin.js';
 //  PAD     left stick steers, RT/LT gas/brake, B horn, A handbrake, LB/RB lever, Start pause
 export const WMAX = 2.4;           // steering wheel lock, radians each way (about 137 deg)
 // Head pitch is positive when looking DOWN (rotation about the head's x axis, with the camera facing +z).
-export const LOOK_PITCH0 = 0.36;   // default view: a little downwards, so the wheel and dials are in frame
+export const LOOK_PITCH0 = 0.3;    // default view: eyes level with a little road ahead, the top half of the wheel and the dials in frame
 
 const PART_LABEL = { wheel: '方向盘 · 拖动转动', hub: '喇叭 · 按住', lever: '档把 · 拖动换挡 P R N D', hbrake: '手刹 · 点击 / 拖动', key: '点火钥匙 · 点击', deck: 'CD 播放器 · 点击打开选曲' };
 const wrapPi = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };

@@ -233,7 +233,7 @@ function startGame(level, mode, seed) {
   G.car = new Car(G.world);
   G.car.reset(30, level.randomPattern ? 0 : 0);
   G.car.engOn = false;
-  input.pitch0 = innerHeight > innerWidth ? 0.52 : LOOK_PITCH0; input.reset(); input.sens = settings.sens; input.active = true; input.car = G.car;
+  input.pitch0 = innerHeight > innerWidth ? 0.44 : LOOK_PITCH0; input.reset(); input.sens = settings.sens; input.active = true; input.car = G.car;
   Object.assign(G, { t: 0, elapsed: 0, timeLeft: level.time, timerOn: false, dist: 0, topSpeed: 0, cpIdx: 0, finished: false, result: null, autoStart: false, startWait: 0, rev: false, revHold: 0, offT: 0, stuckT: 0, respawnT: 0, shake: 0, hit: 0, running: true, paused: false });
   G.head = { y: 0, vy: 0, x: 0, vx: 0, z: 0, vz: 0, r: 0, vr: 0, p: 0, vp: 0 };
   G.voice = { accelT: 0, offT: 0, speedT: 0, idleT: 9, waterT: 0 };
@@ -311,7 +311,7 @@ function frame(now) {
 let lastW = 0, lastH = 0;
 function tick(now) {
   // window 'resize' / 'orientationchange' are unreliable on some mobile browsers, so also watch the size directly
-  if (innerWidth !== lastW || innerHeight !== lastH) { lastW = innerWidth; lastH = innerHeight; renderer.resize(); if (G.running) input.pitch0 = innerHeight > innerWidth ? 0.52 : LOOK_PITCH0; }
+  if (innerWidth !== lastW || innerHeight !== lastH) { lastW = innerWidth; lastH = innerHeight; renderer.resize(); if (G.running) input.pitch0 = innerHeight > innerWidth ? 0.44 : LOOK_PITCH0; }
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
   if (dt === 0) return; // duplicate or out-of-order timestamp
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { G.fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; adaptQuality(); }
