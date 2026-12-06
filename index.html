@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0c0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>斯拉夫驾驶 · СЛАВЯНСКОЕ ВОЖДЕНИЕ</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./js/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="crack"></canvas>
+
+<!-- ============ HUD ============ -->
+<div id="hud">
+  <div id="h-top">
+    <div id="h-level"></div>
+    <div id="h-time-box"><span>время</span><b id="h-time">0:00</b></div>
+    <button id="h-pausebtn" aria-label="暂停">❚❚</button>
+  </div>
+  <div id="h-prog"><i id="h-progf"></i></div>
+  <div id="h-dist"></div>
+  <div id="h-banner"></div>
+  <div id="h-sub"></div>
+  <div id="h-bottom">
+    <div id="h-hp"><span>车况</span><div><i id="h-hpf"></i></div></div>
+  </div>
+  <div id="h-tip"></div>
+  <div id="h-track"></div>
+</div>
+
+<!-- ============ touch controls ============ -->
+<div id="touch">
+  <button id="t-pause" aria-label="暂停">❚❚</button>
+</div>
+<div id="vcur"><b></b><i></i></div>
+
+<!-- ============ screens ============ -->
+<div id="none" class="screen"></div>
+
+<section id="scr-loading" class="screen show">
+  <div class="panel narrow">
+    <h1>СЛАВЯНСКОЕ<br>ВОЖДЕНИЕ</h1>
+    <h2>斯拉夫驾驶</h2>
+    <p class="mut">一辆快散架的老拉达，一条比你的人生还烂的路。</p>
+    <div class="bar"><i id="lbar"></i></div>
+    <p id="ltext" class="mut">准备资源包…</p>
+    <button id="lstart" class="btn big" disabled>开 始 · ПОЕХАЛИ</button>
+    <p class="tiny">内含俄语男声驾驶配音（含大量粗口）。年龄不适宜者请勿游玩。</p>
+  </div>
+</section>
+
+<section id="scr-main" class="screen">
+  <div class="panel narrow">
+    <h1>СЛАВЯНСКОЕ<br>ВОЖДЕНИЕ</h1>
+    <h2>斯拉夫驾驶</h2>
+    <div class="menu">
+      <button class="btn big" data-go="scr-levels">关卡模式 <small>8 关 · 全部解锁</small></button>
+      <button class="btn big" data-go="scr-free">自由驾驶 <small>无尽的烂路</small></button>
+      <button class="btn" data-go="settings">设置</button>
+      <button class="btn" data-go="scr-help">操作说明</button>
+      <button class="btn fs-btn" data-act="fullscreen">全屏 / 横屏</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-levels" class="screen">
+  <div class="panel wide">
+    <h2>选择关卡</h2>
+    <div id="level-grid"></div>
+    <button class="btn" data-go="scr-main">← 返回</button>
+  </div>
+</section>
+
+<section id="scr-free" class="screen">
+  <div class="panel narrow">
+    <h2>自由驾驶</h2>
+    <p class="mut">无尽的道路，路面会在柏油、碎石、水泥板、土路和泥地之间随机切换。</p>
+    <label class="row">天气 <select id="f-weather"></select></label>
+    <label class="row">时间 <select id="f-tod"></select></label>
+    <label class="row">风景 <select id="f-theme"></select></label>
+    <div class="menu">
+      <button class="btn big" data-go="free-start">出发</button>
+      <button class="btn" data-go="scr-main">← 返回</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-settings" class="screen">
+  <div class="panel narrow">
+    <h2>设置</h2>
+    <label class="row">画质（像素颗粒大小）
+      <select id="s-quality"><option value="0">低 · 极粗像素</option><option value="1">中</option><option value="2">高</option><option value="3">超高</option></select></label>
+    <label class="row">胶片颗粒 <input id="s-grain" type="range" min="0" max="2" step="0.1"></label>
+    <label class="row">镜头震动 <input id="s-shake" type="range" min="0" max="1.5" step="0.1"></label>
+    <label class="row">视角灵敏度 <input id="s-sens" type="range" min="0.4" max="2.5" step="0.1"></label>
+    <label class="row">背景音乐 <input id="s-music" type="range" min="0" max="1" step="0.05"></label>
+    <label class="row">音效 <input id="s-sfx" type="range" min="0" max="1" step="0.05"></label>
+    <label class="row">司机配音 <input id="s-voice" type="range" min="0" max="1" step="0.05"></label>
+    <label class="row chk"><input id="s-musicon" type="checkbox"> 播放背景音乐</label>
+    <label class="row chk"><input id="s-voiceon" type="checkbox"> 司机配音（俄语粗口）</label>
+    <button class="btn" data-go="back-settings">← 返回</button>
+  </div>
+</section>
+
+<section id="scr-help" class="screen">
+  <div class="panel wide">
+    <h2>操作说明</h2>
+    <p class="mut">没有任何屏幕按钮：你是在“真的开车”。车一开始停在 P 档、熄火——先点火，再挂 D 档。</p>
+    <div class="help">
+      <div><h3>电脑</h3>
+        <p><b>鼠标移动</b>：转动视角（点一下画面进入，Esc 退出）。</p>
+        <p><kbd>W</kbd> 油门 · <kbd>S</kbd> 刹车 · <kbd>A</kbd> <kbd>D</kbd> 转方向盘（松手自动回正）。</p>
+        <p>按住 <kbd>Alt</kbd>（或 <kbd>Ctrl</kbd>）：视角冻结，出现光标，然后用鼠标：</p>
+        <p>· 拖动<b>方向盘</b> · 按住方向盘中心＝<b>喇叭</b><br>· 拖动<b>档把</b>在 P R N D 间换挡（或 <kbd>Alt</kbd> + 滚轮）<br>· 点<b>手刹</b>拉起/放下 · 点<b>钥匙</b>点火</p>
+        <p><kbd>T</kbd> 复位到路上 · <kbd>N</kbd> 下一首 · <kbd>M</kbd> 音乐开关 · <kbd>Esc</kbd> 暂停</p>
+      </div>
+      <div><h3>手机</h3>
+        <p><b>单指滑动空白处</b>：转头看四周（可以看到后座和车窗外）。</p>
+        <p><b>手指按在方向盘上转动</b>：方向盘跟着手指转，松手回正；按在方向盘中心＝<b>喇叭</b>。</p>
+        <p><b>拨档把</b>：手指按住档把，沿 P R N D 的档位槽拖动。</p>
+        <p><b>点手刹、点钥匙</b>：手刹点一下拉起/放下；点钥匙点火。</p>
+        <p><b>右下角两个大踏板</b>：靠右的是油门，左边的是刹车，按住就踩，不随视角移动。</p>
+        <h3>档位规则</h3>
+        <p>车在动时挂不进 P 和 R（会响起齿轮打齿声）；N 档可以随时挂；挂着档不能点火，要先回 P 或 N。</p>
+      </div>
+    </div>
+    <button class="btn" data-go="scr-main">← 返回</button>
+  </div>
+</section>
+
+<section id="scr-pause" class="screen">
+  <div class="panel narrow">
+    <h2>暂停</h2>
+    <div class="menu">
+      <button class="btn big" data-go="resume">继续</button>
+      <button class="btn" data-go="restart">重新开始</button>
+      <button class="btn" data-go="settings">设置</button>
+      <button class="btn" data-go="menu">回到主菜单</button>
+    </div>
+  </div>
+</section>
+
+<section id="scr-result" class="screen">
+  <div class="panel narrow">
+    <h1 id="r-title"></h1>
+    <h2 id="r-sub"></h2>
+    <div id="r-stats"></div>
+    <div class="menu">
+      <button id="r-next" class="btn big" data-go="next">下一关 →</button>
+      <button class="btn" data-go="restart">再来一次</button>
+      <button class="btn" data-go="menu">主菜单</button>
+    </div>
+  </div>
+</section>
+
+<div id="rotate">请横屏游玩效果更佳 ↻</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
